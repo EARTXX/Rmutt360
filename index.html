@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ปรับรหัสสีทั้งหมดได้จากบล็อก :root นี้จุดเดียว */
+    :root {
+      --primary: #91134c;                    /* แดงเลือดหมูอมบานเย็น (พื้นหลัก) */
+      --primary-dark: #720d3b;               /* เฉดเข้มสำหรับไล่สีพื้นหลัง */
+      --tile-bg: rgba(255, 255, 255, 0.14);  /* พื้นการ์ดโปร่งแสงแบบลิงค์ที่เกี่ยวข้อง */
+      --tile-bg-hover: rgba(255, 255, 255, 0.22);
+      --tile-border: rgba(255, 255, 255, 0.30);
+      --tile-badge: rgba(255, 255, 255, 0.22);
+      --nav-bg: #ffffff;                     /* แถบเมนูด้านบน */
+      --nav-text: #334155;                   /* ตัวอักษรเมนูทั่วไป */
+      --nav-active: #009ee3;                 /* สีฟ้าเมนูที่ใช้งานอยู่ */
+      --surface: #ffffff;                    /* การ์ดข้อมูลพื้นขาว */
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+      --player-bg: #000000;                  /* กรอบวิดีโอพื้นดำ */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* แถบ Navbar ด้านบนสีขาวเหมือนหน้าเว็บจริง */
+    .topbar {
+      background: var(--nav-bg);
+      color: var(--nav-text);
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.98;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      font-size: 0.92rem;
+    }
+
+    .brand-mark .line-top { color: #1e3a5f; }
+    .brand-mark .line-bottom { color: var(--primary); }
+
+    .brand-divider {
+      width: 1px;
+      height: 26px;
+      background: #cbd5e1;
+    }
+
+    .brand-sub {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--nav-text);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 100;
+    }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .nav-item {
+      position: relative;
+    }
+
+    .nav-link {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--nav-text);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      padding: 8px 2px 10px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .nav-link:hover,
+    .nav-item.dropdown:hover > .nav-link,
+    .nav-item.dropdown.open > .nav-link {
+      color: var(--nav-active);
+    }
+
+    .nav-link.active {
+      color: var(--nav-active);
+      font-weight: 600;
+      border-bottom-color: var(--nav-active);
+    }
+
+    /* กล่องเมนูย่อยใต้คำว่า อาคาร */
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 0;
+      transform: none;
+      min-width: 220px;
+      width: max-content;
+      background: #f5f5f5;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      z-index: 200;
+    }
+
+    /* พื้นที่ล่องหนเชื่อมช่องว่าง 12px กันเมนูหายตอนเลื่อนเมาส์ลง */
+    .dropdown-menu::before {
+      content: "";
+      position: absolute;
+      top: -14px;
+      left: 0;
+      right: 0;
+      height: 14px;
+    }
+
+    .dropdown-menu li:first-child .dropdown-item {
+      border-radius: 6px 6px 0 0;
+    }
+
+    .dropdown-menu li:last-child .dropdown-item {
+      border-radius: 0 0 6px 6px;
+    }
+
+    /* แสดงเมื่อเอาเมาส์ชี้ (คอม) หรือแตะเปิด (มือถือ) */
+    .nav-item.dropdown:hover > .dropdown-menu,
+    .nav-item.dropdown.open > .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-menu li {
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .dropdown-menu li:last-child {
+      border-bottom: 0;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      display: block;
+      background: transparent;
+      border: 0;
+      padding: 12px 16px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #4b5563;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .dropdown-item:hover {
+      background: #eaeaea;
+      color: var(--nav-active);
+    }
+
+    @media (max-width: 880px) {
+  .dropdown-menu { left: auto; right: 0; min-width: 210px; max-width: calc(100vw - 32px); }
+  .dropdown-item { white-space: normal; }
+}
+    }
+
+    /* พื้นที่หลักโทนสีแดงเลือดหมูอมบานเย็น */
+    .main-wrap {
+      flex: 1;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+    }
+
+    .page-heading {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    .page-heading h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .page-heading p {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* กรอบวิดีโอพื้นดำ */
+    .player-wrap {
+      background: var(--player-bg);
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .player-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .placeholder {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.78);
+      padding: 24px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    /* การ์ดรายละเอียดพื้นขาว สไตล์กล่องปฏิทินด้านขวาล่างของเว็บ */
+    .info {
+      margin-top: 16px;
+      background: var(--surface);
+      color: var(--text-dark);
+      padding: 18px 22px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .info h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .info p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* รายการวิดีโอสไตล์การ์ดโปร่งแสงขอบบางเหมือน "ลิงค์ที่เกี่ยวข้อง" */
+    .playlist {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .playlist-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .playlist-header span:first-child {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .playlist-count {
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .playlist-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .playlist-body::-webkit-scrollbar { width: 6px; }
+    .playlist-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.30);
+      border-radius: 999px;
+    }
+
+    .item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      text-align: left;
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      color: #ffffff;
+      padding: 14px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background-color 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+
+    .item:hover {
+      background: var(--tile-bg-hover);
+      border-color: rgba(255, 255, 255, 0.58);
+      transform: translateY(-1px);
+    }
+
+    .item.active {
+      background: var(--surface);
+      border-color: var(--surface);
+      color: var(--text-dark);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      transform: none;
+    }
+
+    .item-index {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--tile-badge);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .item.active .item-index {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .item-content { min-width: 0; flex: 1; }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+
+    .item.active .item-title {
+      color: var(--primary);
+    }
+
+    .item-desc {
+     font-size: 0.82rem;
+     color: rgba(255, 255, 255, 0.82);
+      margin-top: 3px;
+       display: -webkit-box;
+     -webkit-line-clamp: 2;
+     -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .nav-link {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--nav-text);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      padding: 6px 2px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .nav-link:hover {
+      color: var(--nav-active);
+    }
+
+    .nav-link.active {
+      color: var(--nav-active);
+      font-weight: 600;
+      border-bottom-color: var(--nav-active);
+    }
+    }
+
+    .item.active .item-desc {
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 880px) {
+      .topbar-inner { padding: 12px 16px; }
+      .brand-divider, .brand-sub { display: none; }
+      .main-wrap { padding: 24px 16px 32px; }
+      .page-heading h1 { font-size: 1.5rem; }
+      .layout { grid-template-columns: 1fr; }
+      .playlist-body { max-height: 340px; }
+      .nav-status { gap: 6px 14px; width: 100%; }
+    }
+  </style>
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner" style="max-width:100% !important;width:100% !important;margin:0 !important;padding:0 80px 0 20px !important;box-sizing:border-box !important;">
+      <div class="brand rmutt-brand" style="display:flex;align-items:center;gap:10px;padding:8px 0;margin:0 auto 0 0;flex-shrink:0;">
+        <img class="rmutt-logo-img"
+             src="https://media.discordapp.net/attachments/1581653919267029043/1585316618773205102/20210202-logoRMUTT-color-01.png?ex=6b2d38a7&is=6b2be727&hm=8cc8e46d555f810a095028413022db541393d3a2f8b4cb66debe549733349a89&format=webp&quality=lossless&width=369&height=640"
+             alt="ตรามหาวิทยาลัย"
+             style="height:46px;width:auto;object-fit:contain;display:block;flex-shrink:0;">
+        <div class="rmutt-brand-words" style="display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.05;">
+          <span class="rmutt-line1" style="font-size:1.05rem;font-weight:800;color:#0b2d5c;letter-spacing:0.02em;white-space:nowrap;">TECHNICAL</span>
+          <span class="rmutt-line2" style="font-size:1.05rem;font-weight:800;color:#7a003c;letter-spacing:0.01em;white-space:nowrap;">EDUCATION</span>
+        </div>
+      </div>
+
+      <nav class="nav-status" aria-label="เมนูหลัก">
+        <div class="nav-item">
+          <button type="button" class="nav-link active" data-menu="home">หน้าแรก</button>
+        </div>
+        <div class="nav-item">
+          <button type="button" class="nav-link" data-menu="about">เกี่ยวกับคณะ</button>
+        </div>
+        <div class="nav-item dropdown">
+          <button type="button" class="nav-link" data-menu="buildings">อาคาร</button>
+          <ul class="dropdown-menu">
+            <li><button type="button" class="dropdown-item" data-building="edu1">อาคารศึกษาศาสตร์ 1</button></li>
+            <li><button type="button" class="dropdown-item" data-building="edu2">อาคารศึกษาศาสตร์ 2</button></li>
+            <li><button type="button" class="dropdown-item" data-building="teched">อาคารครุศาสตร์อุตสาหกรรม</button></li>
+          </ul>
+        </div>
+        <div class="nav-item">
+          <button type="button" class="nav-link" data-menu="survey">แบบสอบถาม</button>
+        </div>
+      </nav>
+
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div class="page-heading">
+      <h1>วิดีโอ 360 องศา</h1>
+      <p>คลิกลากบนวิดีโอ (หรือใช้นิ้วปัดบนมือถือ) เพื่อหมุนดูรอบทิศทาง</p>
+    </div>
+
+    <div class="layout">
+      <section>
+        <div class="player-wrap" id="playerWrap">
+          <div class="placeholder">กำลังโหลดรายการวิดีโอ...</div>
+        </div>
+        <div class="info">
+     <h2 id="videoTitle">-</h2>
+    <p id="videoDesc">เลือกวิดีโอจากรายการด้านข้างเพื่อเริ่มรับชม</p>
+     <a id="openYoutubeBtn" href="#" target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;margin-top:12px;padding:8px 14px;background:var(--primary);color:#fff;text-decoration:none;border-radius:8px;font-size:0.9rem;font-weight:600;">
+     เปิดดู 360° ใน YouTube
+    </a>
+  </div>
+      </section>
+
+      <aside class="playlist">
+        <div class="playlist-header">
+          <span>รายการวิดีโอ</span>
+          <span class="playlist-count" id="videoCount">0 รายการ</span>
+        </div>
+        <div class="playlist-body" id="playlistItems"></div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    let videos = [];
+
+    function selectVideo(index) {
+      const video = videos[index];
+      if (!video) return;
+
+      const wrap = document.getElementById('playerWrap');
+      wrap.innerHTML = '';
+
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube.com/embed/${video.youtubeId}?rel=0&playsinline=1`;
+      iframe.title = video.title;
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.allowFullscreen = true;
+      wrap.appendChild(iframe);
+
+      document.getElementById('videoTitle').textContent = video.title;
+      document.getElementById('videoDesc').textContent = video.description || 'ไม่มีคำอธิบายเพิ่มเติม';
+      document.getElementById('openYoutubeBtn').href = `https://www.youtube.com/watch?v=${video.youtubeId}`;
+
+      document.querySelectorAll('.item').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+    }
+
+    function renderVideos(list) {
+      videos = list || [];
+      const container = document.getElementById('playlistItems');
+      const wrap = document.getElementById('playerWrap');
+      const countEl = document.getElementById('videoCount');
+      container.innerHTML = '';
+      countEl.textContent = `${videos.length} รายการ`;
+
+      if (videos.length === 0) {
+        wrap.innerHTML = '<div class="placeholder">ยังไม่มีข้อมูลวิดีโอใน Google Sheets (ตรวจสอบคอลัมน์ C)</div>';
+        return;
+      }
+
+      videos.forEach((v, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'item';
+        btn.type = 'button';
+
+        const indexEl = document.createElement('div');
+        indexEl.className = 'item-index';
+        indexEl.textContent = String(idx + 1).padStart(2, '0');
+
+        const contentEl = document.createElement('div');
+        contentEl.className = 'item-content';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'item-title';
+        titleEl.textContent = v.title;
+
+        contentEl.appendChild(titleEl);
+
+        if (v.description) {
+          const descEl = document.createElement('div');
+          descEl.className = 'item-desc';
+          descEl.textContent = v.description;
+          contentEl.appendChild(descEl);
+        }
+
+        btn.appendChild(indexEl);
+        btn.appendChild(contentEl);
+        btn.addEventListener('click', () => selectVideo(idx));
+        container.appendChild(btn);
+      });
+
+      selectVideo(0);
+    }
+    
+    function handleError(err) {
+      document.getElementById('playerWrap').innerHTML =
+        '<div class="placeholder">เกิดข้อผิดพลาดในการดึงข้อมูลจากชีต</div>';
+      console.error(err);
+    }
+
+    fetch('วาง_URL_/exec_ของคุณตรงนี้')
+  .then(res => {
+    if (!res.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ');
+    return res.json();
+  })
+  .then(renderVideos)
+  .catch(handleError);
+      // สลับเส้นสีฟ้าเมนูหลัก และรองรับการแตะเปิด/ปิดเมนูย่อยบนมือถือ
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (btn.tagName === 'A') return;
+        const parentItem = btn.closest('.nav-item');
+
+        if (parentItem && parentItem.classList.contains('dropdown') && window.innerWidth <= 880) {
+          e.stopPropagation();
+          parentItem.classList.toggle('open');
+        }
+
+        document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // เมื่อกดเลือกอาคารในเมนูย่อย ให้ไฮไลต์ที่เมนู อาคาร
+    document.querySelectorAll('.dropdown-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const parentItem = item.closest('.nav-item');
+        document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+        if (parentItem) {
+          const topBtn = parentItem.querySelector(':scope > .nav-link');
+          if (topBtn) topBtn.classList.add('active');
+        }
+        document.querySelectorAll('.nav-item.open').forEach(el => el.classList.remove('open'));
+      });
+    });
+
+    // กดพื้นที่ว่างนอกเมนูเพื่อปิดเมนูย่อยที่เปิดค้าง
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.nav-status')) {
+        document.querySelectorAll('.nav-item.open').forEach(el => el.classList.remove('open'));
+      }
+    });
+  </script>
+</body>
+</html>
